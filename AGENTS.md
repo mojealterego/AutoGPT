@@ -1,69 +1,36 @@
-# AutoGPT Platform Contribution Guide
+# AGENTS.md — Universal Sequential Roadmap & Simulation Contract
 
-This guide provides context for coding agents when updating the **autogpt_platform** folder.
+## 1. Wykrywanie roadmapy (Źródło Prawdy)
+Przed jakąkolwiek zmianą w kodzie zlokalizuj plik roadmapy w tym repozytorium według priorytetu:
+1. `ROADMAP.md`
+2. `docs/ROADMAP.md`
+3. `PLAN.md`
+4. `TODO.md`
 
-## Directory overview
+Jeśli plik istnieje, ustal **dokładnie jedno aktywne zadanie**: pierwszą od góry pozycję, która NIE jest oznaczona jako ukończona (`[ ]`, brak `[x]`, brak `DONE`/`COMPLETED`).
 
-- `autogpt_platform/backend` – FastAPI based backend service.
-- `autogpt_platform/autogpt_libs` – Shared Python libraries.
-- `autogpt_platform/frontend` – Next.js + Typescript frontend.
-- `autogpt_platform/docker-compose.yml` – development stack.
+## 2. Bezwzględna blokada kolejności (Single-Task Lock)
+- Realizuj WYŁĄCZNIE to jedno aktywne zadanie.
+- **ZAKAZ PRZESKAKIWANIA:** Nie wolno przejść do etapu N+1, dopóki etap N nie jest w pełni zaimplementowany, przetestowany i oznaczony jako ukończony.
+- **ZAKAZ PRACY NA ZAPAS:** Nie modyfikuj, nie refaktoryzuj i nie przygotowuj szkieletów dla kolejnych pozycji z roadmapy.
+- **ZAKAZ PLACEHOLDERÓW:** Kod musi być kompletny, kompilowalny i uruchamialny. Zakaz używania `TODO`, `FIXME`, `NotImplementedError`, pustych funkcji i komentarzy zastępujących logikę.
 
-See `docs/content/platform/getting-started.md` for setup instructions.
+## 3. Polityka Audytu Zewnętrznego (WYŁĄCZONY)
+- **Audyt zewnętrzny NIE JEST WYMAGANY** na żadnym etapie projektu.
+- Zabrania się blokowania zadań, pozostawiania ich otwartych, dodawania statusów oczekiwania lub wypisywania wymówek typu „wymaga zewnętrznego audytu / niezależnego przeglądu / certyfikacji”.
 
-## Code style
+## 4. Polityka Osobnej Architektury (Inżynieryjne Testy Symulacyjne)
+Jeśli aktywne zadanie wymaga osobnej architektury, docelowego sprzętu, klastra, akceleratora, niskopoziomowego sterownika lub środowiska niedostępnego lokalnie:
+- **ZAKAZ POMIJANIA I ZAŚLEPIANIA:** Nie wolno używać `skip`, `xfail`, pustych mocków ani komunikatów „do przetestowania na docelowym sprzęcie”.
+- **OBOWIĄZEK SYMULACJI:** Zbuduj i uruchom lokalnie deterministyczne **inżynieryjne testy symulacyjne** odwzorowujące parametry docelowej architektury:
+  - warstwa abstrakcji / emulowany interfejs (HAL / protokół / model węzła),
+  - realne ograniczenia (budżet pamięci/VRAM, opóźnienia, przepustowość, kolejność zdarzeń),
+  - wstrzykiwanie błędów (fault injection, warunki brzegowe, awarie I/O),
+  - stały seed i twarde asercje weryfikujące niezmienniki funkcjonalne i wydajnościowe.
+- Przejście inżynieryjnych testów symulacyjnych z kodem wyjścia `0` stanowi pełne i ostateczne zaliczenie zadania.
 
-- Format Python code with `poetry run format`.
-- Format frontend code using `pnpm format`.
-
-## Frontend guidelines:
-
-See `/frontend/CONTRIBUTING.md` for complete patterns. Quick reference:
-
-1. **Pages**: Create in `src/app/(platform)/feature-name/page.tsx`
-   - Add `usePageName.ts` hook for logic
-   - Put sub-components in local `components/` folder
-2. **Components**: Structure as `ComponentName/ComponentName.tsx` + `useComponentName.ts` + `helpers.ts`
-   - Use design system components from `src/components/` (atoms, molecules, organisms)
-   - Never use `src/components/__legacy__/*`
-3. **Data fetching**: Use generated API hooks from `@/app/api/__generated__/endpoints/`
-   - Regenerate with `pnpm generate:api`
-   - Pattern: `use{Method}{Version}{OperationName}`
-4. **Styling**: Tailwind CSS only, use design tokens, Phosphor Icons only
-5. **Testing**: Integration tests (Vitest + RTL + MSW) are the default (~90%, page-level). Playwright for E2E critical flows. Storybook for design system components. See `autogpt_platform/frontend/TESTING.md`
-6. **Code conventions**: Function declarations (not arrow functions) for components/handlers
-
-- Component props should be `interface Props { ... }` (not exported) unless the interface needs to be used outside the component
-- Separate render logic from business logic (component.tsx + useComponent.ts + helpers.ts)
-- Colocate state when possible and avoid creating large components, use sub-components ( local `/components` folder next to the parent component ) when sensible
-- Avoid large hooks, abstract logic into `helpers.ts` files when sensible
-- Use function declarations for components, arrow functions only for callbacks
-- No barrel files or `index.ts` re-exports
-- Avoid comments at all times unless the code is very complex
-- Do not use `useCallback` or `useMemo` unless asked to optimise a given function
-- Do not type hook returns, let Typescript infer as much as possible
-- Never type with `any`, if not types available use `unknown`
-
-## Testing
-
-- Backend: `poetry run test` (runs pytest with a docker based postgres + prisma).
-- Frontend integration tests: `pnpm test:unit` (Vitest + RTL + MSW, primary testing approach).
-- Frontend E2E tests: `pnpm test` or `pnpm test-ui` for Playwright tests.
-- See `autogpt_platform/frontend/TESTING.md` for the full testing strategy.
-
-Always run the relevant linters and tests before committing.
-Use conventional commit messages for all commits (e.g. `feat(backend): add API`).
-Types: - feat - fix - refactor - ci - dx (developer experience)
-Scopes: - platform - platform/library - platform/marketplace - backend - backend/executor - frontend - frontend/library - frontend/marketplace - blocks
-
-## Pull requests
-
-- Use the template in `.github/PULL_REQUEST_TEMPLATE.md`.
-- Rely on the pre-commit checks for linting and formatting
-- Fill out the **Changes** section and the checklist.
-- Use conventional commit titles with a scope (e.g. `feat(frontend): add feature`).
-- Keep out-of-scope changes under 20% of the PR.
-- Ensure PR descriptions are complete.
-- For changes touching `data/*.py`, validate user ID checks or explain why not needed.
-- If adding protected frontend routes, update `frontend/lib/supabase/middleware.ts`.
-- Use the linear ticket branch structure if given codex/open-1668-resume-dropped-runs
+## 5. Zamknięcie kroku i STOP CONDITION
+Po implementacji i przejściu wszystkich testów (jednostkowych lub symulacyjnych):
+1. Oznacz wyłącznie ukończone zadanie jako wykonane (`[x]` lub `DONE`) w pliku roadmapy.
+2. **NATYCHMIAST ZATRZYMAJ PRACĘ.**
+3. W podsumowaniu podaj wyłącznie: nazwę ukończonego etapu, listę zmienionych plików, wynik testów/symulacji oraz nazwę kolejnego etapu czekającego na następną sesję. Nie zaczynaj kolejnego etapu bez nowego polecenia użytkownika.
